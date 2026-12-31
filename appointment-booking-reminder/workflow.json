@@ -1,0 +1,288 @@
+{
+  "name": "Appointment Booking and Reminder System - ABS AI Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## \u2b50 Appointment Booking and Reminder System \u2014 ABS AI Automation\n\n**Kya karta hai:** Customer appointment book karte hi AI Roman Urdu / English mein professional confirmation message likhta hai, appointment Google Sheet mein save ho jati hai, customer ko email confirmation jati hai, aur reminder ke liye tayyar data ban jata hai jo appointment se 1 din pehle bheja ja sakta hai.\n\n**Demo chalana:** 1. AI node mein apni Groq API Key Header Auth credential select karo. 2. Demo Trigger se Execute karo, sample appointment pehle se laga hai. 3. Saare nodes par green tick aayegi, aakhri nodes mein confirmation aur reminder message dekho.\n\n**Credentials sirf ye lagane hain:** Groq Header Auth (AI node), Gmail account (email node), Google Sheets account aur apni sheet select karo (sheet node). Email aur sheet node pehle se enabled hain, credential na ho to demo rukta nahi, aage barh jata hai.\n\n**Live karna:** Booking Webhook ka URL apne booking form ya website mein lagao. Fields: customerName, phone, email, service, date, time, businessName.\n\n**Free resources:** Groq free model, Gmail, Google Sheets \u2014 sab free.",
+        "height": 380,
+        "width": 2380,
+        "color": 4
+      },
+      "id": "1325424e-706f-46d4-829a-93c7babc83ff",
+      "name": "Appointment Booking and Reminder System",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1400,
+        -340
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d3d1e4ec-95dd-4cf1-b975-317e5c597e4b",
+      "name": "1. Demo Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1320,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = new Date(Date.now() + 2*24*60*60*1000);\nconst date = d.toISOString().slice(0,10);\nreturn [{ json: {\n  customerName: 'Ali Hassan',\n  phone: '0300-1234567',\n  email: 'customer@example.com',\n  service: 'Dental Checkup',\n  date: date,\n  time: '4:00 PM',\n  businessName: 'City Dental Care, Sargodha',\n  source: 'Website Booking Form'\n}}];"
+      },
+      "id": "081f411d-5e07-4819-abcc-20deb954fa5e",
+      "name": "2. Sample Appointment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1060,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "abs-appointment-booking",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "acf4a739-d548-4ad7-a83b-1bbe71889579",
+      "name": "3. Booking Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1060,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const i = $input.first().json;\nconst b = i.body || i;\nconst date = String(b.date || '').trim();\nconst rd = date ? new Date(date + 'T09:00:00') : null;\nif (rd) rd.setDate(rd.getDate() - 1);\nreturn [{ json: {\n  customerName: String(b.customerName || 'Customer').trim(),\n  phone: String(b.phone || '').trim(),\n  email: String(b.email || '').trim(),\n  service: String(b.service || 'Appointment').trim(),\n  date: date,\n  time: String(b.time || '').trim(),\n  businessName: String(b.businessName || 'ABS AI Automation').trim(),\n  source: String(b.source || 'Booking Form').trim(),\n  reminderDate: rd ? rd.toISOString().slice(0,10) : '',\n  reminderTime: '9:00 AM',\n  status: 'Confirmed',\n  bookedAt: new Date().toISOString()\n}}];"
+      },
+      "id": "7bf29341-0478-4423-b3ee-3f9e9ad56e00",
+      "name": "4. Read Appointment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [ { role: 'system', content: 'You write short professional appointment confirmation messages for a local business in Pakistan. Mix Roman Urdu and English naturally, like: Assalamu Alaikum, aap ki appointment confirm ho gayi hai. Include customer name, service, date, time and business name. Warm and clear, maximum 4 lines. No discounts or extra promises.' }, { role: 'user', content: 'Business: ' + $json.businessName + '\\nCustomer: ' + $json.customerName + '\\nService: ' + $json.service + '\\nDate: ' + $json.date + '\\nTime: ' + $json.time } ] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "80742172-8d35-4965-ae69-06e679429918",
+      "name": "5. AI Confirmation Writer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -540,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const a = $('4. Read Appointment').first().json;\nconst r = $input.first().json;\nconst msg = (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content || '').trim();\nconst fallback = 'Assalamu Alaikum ' + a.customerName + ', aap ki ' + a.service + ' appointment ' + a.date + ' ko ' + a.time + ' par confirm ho gayi hai. ' + a.businessName + ' mein aap ka intezaar rahega. Shukriya!';\nconst confirmation = msg || fallback;\nreturn [{ json: { ...a,\n  confirmationMessage: confirmation,\n  reminderMessage: 'Assalamu Alaikum ' + a.customerName + ', yaad dehani: kal ' + a.date + ' ko ' + a.time + ' par aap ki ' + a.service + ' appointment hai, ' + a.businessName + '. Baraye meharbani waqt par tashreef layein.',\n  sheetRow: { BookedAt: a.bookedAt, Customer: a.customerName, Phone: a.phone, Email: a.email, Service: a.service, Date: a.date, Time: a.time, Business: a.businessName, Status: a.status, ReminderDate: a.reminderDate }\n}}];"
+      },
+      "id": "6e42885c-0e9b-4ab7-b8af-27d6a7b449a8",
+      "name": "6. Prepare Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "46a677c1-c9e4-484a-9b26-829ec545d503",
+      "name": "7. Save to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -20,
+        140
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('6. Prepare Result').item.json.email }}",
+        "subject": "=Appointment Confirmed: {{ $('6. Prepare Result').item.json.service }} on {{ $('6. Prepare Result').item.json.date }}",
+        "message": "={{ $('6. Prepare Result').item.json.confirmationMessage }}",
+        "options": {}
+      },
+      "id": "44a1e1d5-dc8e-4d47-96a2-5d699571f2c1",
+      "name": "8. Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        140
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const a = $('6. Prepare Result').first().json;\nreturn [{ json: {\n  customerName: a.customerName, phone: a.phone, email: a.email,\n  service: a.service, appointmentDate: a.date, appointmentTime: a.time,\n  businessName: a.businessName, status: a.status,\n  reminderSendOn: a.reminderDate, reminderSendAt: a.reminderTime,\n  reminderMessage: a.reminderMessage,\n  confirmationMessage: a.confirmationMessage\n}}];"
+      },
+      "id": "8bab2715-870d-4635-b8bb-49c6ac242983",
+      "name": "9. Reminder Ready",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, status: $json.status, customer: $json.customerName, service: $json.service, date: $json.appointmentDate, time: $json.appointmentTime, confirmation: $json.confirmationMessage, reminderOn: $json.reminderSendOn }) }}",
+        "options": {}
+      },
+      "id": "f3860df3-5418-4d09-960c-c972e62a5ff9",
+      "name": "10. Send Reply Back",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "1. Demo Trigger": {
+      "main": [
+        [
+          {
+            "node": "2. Sample Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Sample Appointment": {
+      "main": [
+        [
+          {
+            "node": "4. Read Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "4. Read Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Read Appointment": {
+      "main": [
+        [
+          {
+            "node": "5. AI Confirmation Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. AI Confirmation Writer": {
+      "main": [
+        [
+          {
+            "node": "6. Prepare Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Prepare Result": {
+      "main": [
+        [
+          {
+            "node": "7. Save to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Save to Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "8. Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. Send Confirmation Email": {
+      "main": [
+        [
+          {
+            "node": "9. Reminder Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Reminder Ready": {
+      "main": [
+        [
+          {
+            "node": "10. Send Reply Back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
