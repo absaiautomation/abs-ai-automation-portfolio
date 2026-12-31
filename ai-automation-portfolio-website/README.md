@@ -1,6 +1,6 @@
 # AI Automation Portfolio Website
 
-A portfolio website for ABS AI Automation, hosted on Netlify, presenting automation services, workflow examples and FAQs.
+A portfolio website for ABS AI Automation, hosted on Vercel, presenting automation services, workflow examples and FAQs.
 
 ## The Problem
 
@@ -15,7 +15,7 @@ Freelancers need one professional page that shows services and builds trust.
 
 ## Tools
 
-Netlify
+Vercel
 
 ## How It Works
 
@@ -26,7 +26,7 @@ Netlify
 
 Live website link below.
 
-**Live demo:** https://abs-ai-automation.netlify.app/
+**Live demo:** https://abs-ai-automation.vercel.app/
 
 ## Hire Me
 
