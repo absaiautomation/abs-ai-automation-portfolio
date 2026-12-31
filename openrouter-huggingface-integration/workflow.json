@@ -1,0 +1,259 @@
+{
+  "name": "OpenRouter + Hugging Face n8n Assignment (Free - Hub API)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b99d7e04-116c-4d44-aa58-8c6b2c9c71b9",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f31a131f-7c4c-4a1c-8454-1354c0080768",
+              "name": "question",
+              "value": "Explain in 3 short points: what is AI automation and how can it help a small business?",
+              "type": "string"
+            },
+            {
+              "id": "6230e4ae-f60b-4afd-9d51-84e6e7b471cb",
+              "name": "openRouterModel",
+              "value": "openrouter/free",
+              "type": "string"
+            },
+            {
+              "id": "91b4d7cf-09c9-4321-96e2-d598b386dd57",
+              "name": "huggingFaceModel",
+              "value": "meta-llama/Llama-3.1-8B-Instruct",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8797a0fc-54a7-4a95-b3e5-fca5f6306a55",
+      "name": "Assignment Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:$json.openRouterModel,temperature:0.5,max_tokens:400,messages:[{role:'system',content:'You are a helpful AI assistant. Answer clearly and briefly.'},{role:'user',content:$json.question}]}) }}",
+        "options": {
+          "timeout": 90000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "fd89bea3-6f24-4da4-8dd1-f5545bd66a72",
+      "name": "OpenRouter (Free Model)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -300,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://huggingface.co/api/models/{{ $json.huggingFaceModel }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "0e4b0b03-0a4b-4acd-80ff-ff6d60a9c9ac",
+      "name": "Hugging Face (Hub API - Free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -300,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json || {};\nconst settings = $('Assignment Settings').first().json;\nconst answer = r.choices?.[0]?.message?.content || '';\nlet error = '';\nif (!answer) {\n  error = (typeof r.error === 'string' ? r.error : r.error?.message) || r.message || r.detail || JSON.stringify(r).slice(0, 500);\n}\nreturn [{ json: {\n  provider: 'OpenRouter',\n  question: settings.question,\n  model: r.model || ( 'OpenRouter' === 'OpenRouter' ? settings.openRouterModel : settings.huggingFaceModel ),\n  status: answer ? 'SUCCESS - jawab mil gaya' : 'ERROR - jawab nahi mila',\n  answer: answer || 'Jawab nahi mila. Neeche error dekho.',\n  error: error\n} }];"
+      },
+      "id": "37018ac6-f39d-4f4a-a073-376d0a270c5b",
+      "name": "OpenRouter Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json || {};\nconst settings = $('Assignment Settings').first().json;\nconst ok = !!r.id;\nconst answer = ok ? [\n  'Hugging Face Hub API se model ki maloomat mil gayi (free, card nahi laga):',\n  'Model: ' + r.id,\n  'Task: ' + (r.pipeline_tag || '-'),\n  'Library: ' + (r.library_name || '-'),\n  'Downloads: ' + (r.downloads ?? '-'),\n  'Likes: ' + (r.likes ?? '-'),\n  'Last updated: ' + (r.lastModified || '-'),\n  '',\n  'Note: Hugging Face ka chat/inference jawab Nov 2026 se free account par band hai, us ke liye card verify karna padta hai. Is liye yahan free Hub API use ki hai, jo sabit karti hai ke token aur integration theek kaam kar rahe hain. Asal AI chat jawab OpenRouter ke free model se aa raha hai.'\n].join('\\n') : '';\nlet error = '';\nif (!ok) {\n  error = (typeof r.error === 'string' ? r.error : r.error?.message) || r.message || r.detail || JSON.stringify(r).slice(0, 500);\n}\nreturn [{ json: {\n  provider: 'Hugging Face',\n  question: settings.question,\n  model: r.id || settings.huggingFaceModel,\n  status: ok ? 'SUCCESS - Hub API se jawab mil gaya' : 'ERROR - jawab nahi mila',\n  answer: answer || 'Jawab nahi mila. Neeche error dekho.',\n  error: error\n} }];"
+      },
+      "id": "efbd424c-c49e-418f-b65a-853a074460da",
+      "name": "Hugging Face Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "options": {}
+      },
+      "id": "4124582c-ede4-4d7d-8c21-865433cc6551",
+      "name": "Merge Both Answers",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const orr = $('OpenRouter Answer').first().json;\nconst hf = $('Hugging Face Answer').first().json;\nconst summary = [\n  'ASSIGNMENT: OpenRouter + Hugging Face integration with n8n (localhost)',\n  '',\n  'Question: ' + orr.question,\n  '',\n  '1) OpenRouter [' + orr.model + '] - ' + orr.status,\n  orr.answer,\n  orr.error ? ('Error: ' + orr.error) : '',\n  '',\n  '2) Hugging Face [' + hf.model + '] - ' + hf.status,\n  hf.answer,\n  hf.error ? ('Error: ' + hf.error) : '',\n  '',\n  'Note: OpenRouter free chat model se asal AI jawab aa raha hai. Hugging Face ka chat/inference Nov 2026 se free account par band hai (card verify lazmi hai), is liye Hugging Face ki free Hub API use ki hai - token aur integration dono kaam kar rahe hain, card nahi laga.'\n].filter(Boolean).join('\\n');\nreturn [{ json: {\n  question: orr.question,\n  openRouterStatus: orr.status,\n  openRouterModel: orr.model,\n  openRouterAnswer: orr.answer,\n  huggingFaceStatus: hf.status,\n  huggingFaceModel: hf.model,\n  huggingFaceAnswer: hf.answer,\n  huggingFaceError: hf.error,\n  assignmentSummary: summary\n} }];"
+      },
+      "id": "9db1f8cc-5414-42e6-9e2b-c0265b6bb3a4",
+      "name": "Final Result (Sir ko dikhana hai)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## OpenRouter + Hugging Face + n8n Assignment\n\n1. **Assignment Settings** mein apna sawal likho.\n2. **OpenRouter** node mein Header Auth credential lagao: Name = `Authorization`, Value = `Bearer TUMHARI_OPENROUTER_KEY`\n3. **Hugging Face** node mein alag Header Auth credential: Name = `Authorization`, Value = `Bearer hf_TUMHARA_TOKEN`\n4. Upar **Execute workflow** dabao.\n5. **Final Result** node mein dono jawab ek saath milenge.\n\nOpenRouter model `openrouter/free` rakha hai taake free model khud select ho jaye.\n\n**Note:** Nov 2026 se Hugging Face free account par inference credits nahi milte aur chat jawab ke liye card verify karna padta hai. Is version mein Hugging Face ki free Hub API lagi hai, is liye dono taraf SUCCESS aayega aur card nahi lagega.",
+        "height": 380,
+        "width": 520,
+        "color": 4
+      },
+      "id": "ca087a19-a779-4ae8-8162-c2ce5a3492e2",
+      "name": "Note - Pehle ye parho",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -420
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Assignment Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assignment Settings": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter (Free Model)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hugging Face (Hub API - Free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter (Free Model)": {
+      "main": [
+        [
+          {
+            "node": "OpenRouter Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hugging Face (Hub API - Free)": {
+      "main": [
+        [
+          {
+            "node": "Hugging Face Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Answer": {
+      "main": [
+        [
+          {
+            "node": "Merge Both Answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hugging Face Answer": {
+      "main": [
+        [
+          {
+            "node": "Merge Both Answers",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Both Answers": {
+      "main": [
+        [
+          {
+            "node": "Final Result (Sir ko dikhana hai)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
