@@ -1,6 +1,6 @@
 # AI Automation Portfolio Website
 
-A portfolio website for ABS AI Automation built in GoHighLevel, presenting automation services, workflow examples and FAQs.
+A portfolio website for ABS AI Automation, hosted on Netlify, presenting automation services, workflow examples and FAQs.
 
 ## The Problem
 
@@ -15,7 +15,7 @@ Freelancers need one professional page that shows services and builds trust.
 
 ## Tools
 
-GoHighLevel Website Builder
+Netlify
 
 ## How It Works
 
@@ -24,9 +24,9 @@ GoHighLevel Website Builder
 
 ## Setup / Demo
 
-Live preview link below.
+Live website link below.
 
-**Live demo:** https://sites.leadconnectorhq.com/preview/PHRWZHSDPhxip428Ed88
+**Live demo:** https://abs-ai-automation.netlify.app/
 
 ## Hire Me
 
@@ -35,5 +35,4 @@ Live preview link below.
 - **Freelancer:** https://www.freelancer.com/u/absaiautomation
 
 ---
-
 Built by **Muhammad Abubakkar Siddiqui — ABS AI Automation**, Sargodha, Pakistan.
