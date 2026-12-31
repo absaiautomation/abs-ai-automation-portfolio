@@ -1,0 +1,92 @@
+{
+  "name": "ABS n8n Helper - Page Receiver",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "abs-helper",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a946e164-c254-4778-aa8c-2b3b329ed2d1",
+      "name": "Extension Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  message: 'Chrome extension se page mil gaya',\n  title: b.title || '',\n  url: b.url || '',\n  selectedText: b.selectedText || '',\n  sentAt: b.sentAt || ''\n} }];"
+      },
+      "id": "c9c4c7d7-83cd-44e1-91fa-5a98339fa326",
+      "name": "Page Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, message: 'Page mil gaya, shukriya' }) }}",
+        "options": {}
+      },
+      "id": "1d8138aa-1ee7-4cdd-abb4-1719f602be87",
+      "name": "Reply to Extension",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## ABS n8n Helper - Page Receiver\n\n1. Is workflow ko localhost n8n mein import karo.\n2. Upar **Execute workflow** dabao (test mode).\n3. Chrome mein koi bhi website kholo, ABS n8n Helper extension kholo aur **Send This Page to n8n** dabao.\n4. Page ka title, link aur selected text **Page Data** node mein aa jayega.\n\nRoz ke istemal ke liye workflow ko Publish/Active kar do, phir extension mein webhook URL mein `webhook-test` ki jagah `webhook` likh kar save kar lo.",
+        "height": 300,
+        "width": 480,
+        "color": 4
+      },
+      "id": "cd7de76b-17a5-453d-8200-34d9e320be5e",
+      "name": "Note - Pehle ye parho",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Extension Webhook": {
+      "main": [
+        [
+          {
+            "node": "Page Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Page Data": {
+      "main": [
+        [
+          {
+            "node": "Reply to Extension",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
