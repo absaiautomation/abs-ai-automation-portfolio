@@ -1,0 +1,549 @@
+{
+  "name": "Local Business Lead Finder",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "1cb147ec-4c1d-42e4-b6a8-0a360a91d158",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7b663708-7f14-4e14-a951-4327f7201e2c",
+              "name": "city",
+              "value": "Sargodha",
+              "type": "string"
+            },
+            {
+              "id": "4441ba58-f1c5-4105-87e4-f762e1ef508c",
+              "name": "latitude",
+              "value": 32.0836,
+              "type": "number"
+            },
+            {
+              "id": "92fe7fdd-b398-4fd6-930e-455555ebfadb",
+              "name": "longitude",
+              "value": 72.6711,
+              "type": "number"
+            },
+            {
+              "id": "d98d390e-2138-4104-a7ae-47b05e22c7e1",
+              "name": "radiusMeters",
+              "value": 5000,
+              "type": "number"
+            },
+            {
+              "id": "a2d7044c-b9fd-4583-82ab-b6ac6ff17250",
+              "name": "businessCategoryLabel",
+              "value": "Restaurant",
+              "type": "string"
+            },
+            {
+              "id": "11186d26-652d-442b-abb3-5ffe1b403e9b",
+              "name": "businessTagKey",
+              "value": "amenity",
+              "type": "string"
+            },
+            {
+              "id": "1831a143-b1fc-4fd7-a818-952699209a36",
+              "name": "businessTagValue",
+              "value": "restaurant",
+              "type": "string"
+            },
+            {
+              "id": "25cd9289-140a-4f93-8b98-ec1609e31a12",
+              "name": "maxLeads",
+              "value": 10,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "095935c7-9a59-416b-b945-436b7a96bec6",
+      "name": "Search Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -480,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $input.first().json;\n\n// Basic safety check for OpenStreetMap tag names/values\nconst safe = (v) => String(v || '').trim().replace(/[^a-zA-Z0-9_: -]/g, '');\nconst key = safe(s.businessTagKey);\nconst value = safe(s.businessTagValue);\nconst lat = Number(s.latitude);\nconst lon = Number(s.longitude);\nconst radius = Math.max(500, Math.min(Number(s.radiusMeters) || 5000, 25000));\n\nif (!key || !value || Number.isNaN(lat) || Number.isNaN(lon)) {\n  throw new Error('Search Settings check karein: businessTagKey, businessTagValue, latitude aur longitude sahi hone chahiyein.');\n}\n\nconst query = `[out:json][timeout:60];\n(\n  node[\"${key}\"=\"${value}\"](around:${radius},${lat},${lon});\n  way[\"${key}\"=\"${value}\"](around:${radius},${lat},${lon});\n  relation[\"${key}\"=\"${value}\"](around:${radius},${lat},${lon});\n);\nout center tags 100;`;\n\nreturn [{ json: { ...s, radiusMeters: radius, overpassQuery: query } }];"
+      },
+      "id": "acc71d3f-3b88-462b-a329-7f4dd29cb6db",
+      "name": "Build Overpass Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://overpass-api.de/api/interpreter",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "ABS-AI-Automation-n8n-workflow/1.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "data",
+              "value": "={{ $json.overpassQuery }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 90000,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "28478aa8-90b8-45dd-ac92-041053f19852",
+      "name": "Find Businesses (Free)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        0,
+        -40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Search Settings').first().json;\nconst elements = $input.first().json.elements || [];\nconst maxLeads = Math.max(1, Math.min(Number(settings.maxLeads) || 10, 30));\nconst seen = new Set();\nconst leads = [];\n\nfor (const el of elements) {\n  const t = el.tags || {};\n  const name = (t.name || t['name:en'] || '').trim();\n  if (!name) continue;\n\n  const website = (t.website || t['contact:website'] || t.url || '').trim();\n  // Is workflow ka maqsad un businesses ko dhoondhna hai jinki website listed nahi hai.\n  if (website) continue;\n\n\n  // Bari chains ko skip karein, unki websites aam tor par hoti hain chahe map par listed na hon.\n  const excludedChains = ['kfc', 'pizza hut', 'mcdonald', 'domino', 'subway', 'hardee', 'burger king', 'ranchers', '\u067e\u06cc\u00ad\u0632\u0627 \u06c1\u0679', '\u067e\u06cc\u0632\u0627 \u06c1\u0679'];\n  if (excludedChains.some((chain) => name.toLowerCase().includes(chain))) continue;\n\n  const phone = (t.phone || t['contact:phone'] || t['contact:mobile'] || '').trim();\n  const addressParts = [\n    t['addr:housenumber'], t['addr:street'], t['addr:suburb'],\n    t['addr:city'] || settings.city, t['addr:postcode']\n  ].filter(Boolean);\n  const address = addressParts.join(', ');\n  const lat = el.lat ?? el.center?.lat ?? '';\n  const lon = el.lon ?? el.center?.lon ?? '';\n  const dedupeKey = `${name.toLowerCase()}|${phone}|${address.toLowerCase()}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  let score = 70;\n  if (phone) score += 20;\n  if (address) score += 5;\n  if (t.opening_hours) score += 5;\n\n  leads.push({\n    businessName: name,\n    category: settings.businessCategoryLabel || settings.businessTagValue,\n    city: settings.city,\n    phone,\n    website: '',\n    address,\n    openingHours: t.opening_hours || '',\n    latitude: lat,\n    longitude: lon,\n    googleMapsLink: lat && lon ? `https://www.google.com/maps/search/?api=1&query=${lat},${lon}` : '',\n    opportunityReason: 'Website OpenStreetMap par listed nahi hai \u2014 outreach se pehle verify karein',\n    opportunityScore: score,\n    source: 'OpenStreetMap (Overpass API)',\n    status: 'New',\n    foundAt: new Date().toISOString(),\n  });\n}\n\nleads.sort((a, b) => b.opportunityScore - a.opportunityScore);\nconst selected = leads.slice(0, maxLeads);\n\nif (!selected.length) {\n  return [{ json: {\n    businessName: '',\n    message: 'Koi lead nahi mili. Radius barhayein, category change karein, ya kisi bare sheher ke coordinates use karein.'\n  } }];\n}\n\nreturn selected.map((lead) => ({ json: lead }));"
+      },
+      "id": "e8a43da1-45a3-424e-964e-d6e975c05de9",
+      "name": "Extract Leads Without Website",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3ddb9b88-0675-4af2-a62d-53f13561f23a",
+              "leftValue": "={{ $json.businessName }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6c0237fd-e2f1-4110-9d33-9bf1f4980150",
+      "name": "Leads Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [
+        500,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {\n  result: 'No leads found',\n  message: $input.first().json.message || 'Koi lead nahi mili. Search Settings mein radius ya category change karke dobara Execute karein.'\n} }];"
+      },
+      "id": "33521c24-a183-4ab4-8add-c34b365ed6e6",
+      "name": "No Leads Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'openai/gpt-oss-20b',\n  temperature: 0.7,\n  messages: [\n    {\n      role: 'system',\n      content: 'You write short, polite, personal outreach messages for a Pakistani freelancer. Use friendly Roman Urdu mixed with simple English. Never invent facts about the business. Do not claim with certainty that they have no website; say their website was not easy to find online. Keep it under 90 words. End with one soft question asking permission to send a short demo. Return only the message, no subject line and no explanation.'\n    },\n    {\n      role: 'user',\n      content: `Business name: ${$json.businessName}\\nCategory: ${$json.category}\\nCity: ${$json.city}\\nAddress: ${$json.address || 'Not listed'}\\nSender: Muhammad Abubakkar Siddiqui, ABS AI Automation\\nOffer: professional website plus AI automation for customer inquiries and lead follow-up.\\nWrite one WhatsApp/email outreach message for this business.`\n    }\n  ]\n}) }}",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "id": "c8402cf3-02a2-4acf-9931-2276bc633caf",
+      "name": "AI Outreach Message (Groq)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        740,
+        -180
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "591c1285-4200-4941-ab04-bd9d0a703a2c",
+      "name": "Merge Lead + AI Message",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        980,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const j = item.json;\n  const aiText = j.choices?.[0]?.message?.content?.trim();\n  const fallback = `Assalamualaikum ${j.businessName} team, main Muhammad Abubakkar Siddiqui hun, ABS AI Automation se. Maine notice kiya ke aapke business ki website online asaani se nahi mil rahi. Main aapke liye ek professional website aur WhatsApp par customer inquiries handle karne wala AI system bana sakta hun, taake zyada customers aap tak pohanch sakein. Agar aap chahein to main ek short demo bana kar bhej dun?`;\n\n  return { json: {\n    'Business Name': j.businessName || '',\n    'Category': j.category || '',\n    'City': j.city || '',\n    'Phone': j.phone || '',\n    'Website': j.website || '',\n    'Address': j.address || '',\n    'Opening Hours': j.openingHours || '',\n    'Google Maps Link': j.googleMapsLink || '',\n    'Opportunity Reason': j.opportunityReason || '',\n    'Opportunity Score': j.opportunityScore || '',\n    'Outreach Message': aiText || fallback,\n    'Status': j.status || 'New',\n    'Source': j.source || 'OpenStreetMap (Overpass API)',\n    'Found At': j.foundAt || new Date().toISOString(),\n  } };\n});"
+      },
+      "id": "99a994dc-b755-4d1c-bbb2-a7fc7ce129d3",
+      "name": "Prepare Sheet Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Business Name": "={{ $json['Business Name'] }}",
+            "Category": "={{ $json['Category'] }}",
+            "City": "={{ $json['City'] }}",
+            "Phone": "={{ $json['Phone'] }}",
+            "Website": "={{ $json['Website'] }}",
+            "Address": "={{ $json['Address'] }}",
+            "Opening Hours": "={{ $json['Opening Hours'] }}",
+            "Google Maps Link": "={{ $json['Google Maps Link'] }}",
+            "Opportunity Reason": "={{ $json['Opportunity Reason'] }}",
+            "Opportunity Score": "={{ $json['Opportunity Score'] }}",
+            "Outreach Message": "={{ $json['Outreach Message'] }}",
+            "Status": "={{ $json['Status'] }}",
+            "Source": "={{ $json['Source'] }}",
+            "Found At": "={{ $json['Found At'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Opening Hours",
+              "displayName": "Opening Hours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Google Maps Link",
+              "displayName": "Google Maps Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Opportunity Reason",
+              "displayName": "Opportunity Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Opportunity Score",
+              "displayName": "Opportunity Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Outreach Message",
+              "displayName": "Outreach Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Found At",
+              "displayName": "Found At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5256fba3-48d8-4c36-868c-b816fb8902d8",
+      "name": "Save Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        1460,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Search Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Settings": {
+      "main": [
+        [
+          {
+            "node": "Build Overpass Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Overpass Query": {
+      "main": [
+        [
+          {
+            "node": "Find Businesses (Free)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Businesses (Free)": {
+      "main": [
+        [
+          {
+            "node": "Extract Leads Without Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Leads Without Website": {
+      "main": [
+        [
+          {
+            "node": "Leads Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads Found?": {
+      "main": [
+        [
+          {
+            "node": "AI Outreach Message (Groq)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Lead + AI Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Leads Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Outreach Message (Groq)": {
+      "main": [
+        [
+          {
+            "node": "Merge Lead + AI Message",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Lead + AI Message": {
+      "main": [
+        [
+          {
+            "node": "Prepare Sheet Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Sheet Row": {
+      "main": [
+        [
+          {
+            "node": "Save Leads to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
