@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ABS Lead Capture</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img src="icons/icon48.png" alt="ABS" width="40" height="40">
+  <div>
+    <h1>ABS Lead Capture</h1>
+    <p>ABS AI Automation</p>
+  </div>
+</header>
+<button id="captureBtn" class="primary">Lead Capture Karo</button>
+<div id="status" class="status">Kisi business ki website kholo, phir button dabao.</div>
+<section id="result" class="hidden">
+  <div class="row"><span class="label">Business</span><span id="rName" class="value"></span></div>
+  <div class="row"><span class="label">Phone</span><span id="rPhones" class="value"></span></div>
+  <div class="row"><span class="label">Email</span><span id="rEmails" class="value"></span></div>
+  <div class="row"><span class="label">Address</span><span id="rAddress" class="value"></span></div>
+  <div class="row"><span class="label">Website</span><span id="rWebsite" class="value small"></span></div>
+  <div class="actions">
+    <button id="copyBtn">Copy</button>
+    <button id="csvBtn">CSV Download</button>
+    <button id="sendBtn" class="gold">n8n par Bhejo</button>
+  </div>
+</section>
+<section class="webhook">
+  <label for="webhookUrl">n8n Webhook URL</label>
+  <div class="webhook-row">
+    <input id="webhookUrl" type="text" spellcheck="false">
+    <button id="saveWebhookBtn">Save</button>
+  </div>
+</section>
+<footer>ABS AI Automation | n8n Workflows, AI Agents &amp; Chatbots</footer>
+<script src="content.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

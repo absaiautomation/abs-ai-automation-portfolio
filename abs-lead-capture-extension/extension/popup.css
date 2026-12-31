@@ -1,0 +1,47 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 360px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(160deg, #0a1628 0%, #10233f 100%);
+  color: #eef2f8;
+  padding: 16px;
+}
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+header h1 { font-size: 19px; letter-spacing: 0.3px; }
+header p { font-size: 12px; color: #d4af37; font-weight: 600; }
+button {
+  border: none; border-radius: 8px; cursor: pointer;
+  padding: 9px 12px; font-size: 13px; font-weight: 600;
+  background: #1c3557; color: #eef2f8;
+}
+button:hover { background: #26456f; }
+button.primary {
+  width: 100%; padding: 12px; font-size: 15px;
+  background: linear-gradient(90deg, #d4af37, #f0d060); color: #0a1628;
+}
+button.primary:hover { filter: brightness(1.08); }
+button.gold { background: #d4af37; color: #0a1628; }
+.status { font-size: 12px; color: #a9bcd4; margin: 10px 2px; min-height: 16px; }
+.status.ok { color: #7ee2a0; }
+.status.err { color: #ff9a9a; }
+.hidden { display: none; }
+#result {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(212,175,55,0.35);
+  border-radius: 10px; padding: 12px; margin-bottom: 12px;
+}
+.row { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.row:last-of-type { border-bottom: none; }
+.label { width: 70px; flex-shrink: 0; font-size: 12px; color: #d4af37; font-weight: 700; padding-top: 1px; }
+.value { font-size: 13px; word-break: break-word; }
+.value.small { font-size: 11px; color: #a9bcd4; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.actions button { flex: 1; }
+.webhook label { font-size: 12px; color: #a9bcd4; display: block; margin-bottom: 6px; }
+.webhook-row { display: flex; gap: 8px; }
+.webhook-row input {
+  flex: 1; padding: 8px 10px; border-radius: 8px; font-size: 12px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.08); color: #eef2f8; outline: none;
+}
+footer { margin-top: 14px; font-size: 10px; text-align: center; color: #7d92ad; }
