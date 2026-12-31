@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "ABS n8n Helper",
+  "version": "1.0",
+  "description": "Open your localhost n8n in one click, check if it is running, and send any web page to your n8n webhook.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["http://localhost:5678/*", "http://127.0.0.1:5678/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ABS n8n Helper",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}
