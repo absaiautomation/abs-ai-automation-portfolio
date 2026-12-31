@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ABS Auto Refresh</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+<div class="logo">ABS</div>
+<div><h1>ABS Auto Refresh</h1><p>Selected tabs automatically refresh karein</p></div>
+</header>
+<section class="current-tab">
+<label>Current Tab</label>
+<div id="tabTitle" class="tab-title">Loading...</div>
+<div id="tabUrl" class="tab-url"></div>
+</section>
+<section>
+<label for="interval">Refresh Interval (seconds)</label>
+<div class="interval-row">
+<input type="number" id="interval" min="5" max="3600" value="30">
+<div class="presets">
+<button class="preset" data-seconds="10">10s</button>
+<button class="preset" data-seconds="30">30s</button>
+<button class="preset" data-seconds="60">1m</button>
+<button class="preset" data-seconds="300">5m</button>
+</div>
+</div>
+<p class="hint">Kam se kam 5 seconds. Har tab ka apna interval ho sakta hai.</p>
+</section>
+<section class="actions">
+<button id="startBtn" class="btn start">Start Refresh</button>
+<button id="stopBtn" class="btn stop" disabled>Stop</button>
+</section>
+<div id="status" class="status">Is tab par refresh band hai.</div>
+<section>
+<label>Refreshing Tabs</label>
+<ul id="tabList" class="tab-list"><li class="empty">Abhi koi tab refresh nahi ho raha.</li></ul>
+<button id="stopAllBtn" class="btn stop-all" disabled>Sab Tabs Band Karo</button>
+</section>
+<footer>Muhammad Abubakkar Siddiqui<br><span>ABS AI Automation</span></footer>
+<script src="popup.js"></script>
+</body>
+</html>
