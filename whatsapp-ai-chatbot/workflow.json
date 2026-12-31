@@ -1,0 +1,283 @@
+{
+  "name": "WhatsApp AI Chatbot - Malik Ice Cream",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WhatsApp AI Chatbot - Malik Ice Cream\nMeta WhatsApp Cloud API + n8n + OpenRouter AI  |  Portfolio Demo by ABS AI Automation\n\nCustomer WhatsApp par message bhejta hai, AI jawab banata hai, aur jawab wapas WhatsApp par chala jata hai.\nSetup: AI node mein OpenRouter credential, Send node mein Meta token credential, workflow Active, Meta mein webhook URL + verify token: **YOUR_VERIFY_TOKEN**",
+        "height": 560,
+        "width": 2480,
+        "color": 4
+      },
+      "id": "cb525515-5e7a-4a75-a7a9-9c7adc6e2f36",
+      "name": "WhatsApp AI Chatbot",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1120,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "whatsapp-meta-demo",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "147de9a3-a975-4119-bed6-f5152daf1a84",
+      "name": "1. Meta Verification",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1040,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst q = item.query || (item.json && item.json.query) || item.json || {};\nconst token = q['hub.verify_token'];\nconst challenge = q['hub.challenge'] || '';\nreturn [{ json: { ok: token === 'YOUR_VERIFY_TOKEN', challenge } }];"
+      },
+      "id": "18bc2668-90e4-4ef5-8dd5-f380c8773127",
+      "name": "2. Token Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -780,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.ok ? $json.challenge : 'wrong token' }}",
+        "options": {}
+      },
+      "id": "6ce7ea37-87f5-4b0c-9f81-31dc4edb26ee",
+      "name": "3. Verified",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -520,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-meta-demo",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "36476e2d-819f-49ce-89a2-dd9be592f719",
+      "name": "4. WhatsApp Message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nlet message='', from='', phoneNumberId='';\ntry {\n  const value = b.entry[0].changes[0].value;\n  phoneNumberId = value.metadata.phone_number_id || '';\n  const m = value.messages && value.messages[0];\n  if (m) { from = m.from || ''; message = (m.text && m.text.body) || ''; }\n} catch(e) {}\nreturn [{ json: { message, from, phoneNumberId } }];"
+      },
+      "id": "7cec96ed-4fec-4d89-a753-6e88fa29aa53",
+      "name": "5. Read Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "8c9861a8-f556-4d83-84e9-501d8a42f4c1",
+              "leftValue": "={{ $json.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9bc899e7-fc8f-4890-b529-d9788d572a9e",
+      "name": "6. Check Message",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'openrouter/free',temperature:0.4,max_tokens:250,messages:[{role:'system',content:'You are the friendly WhatsApp assistant for Malik Ice Cream, Aziz Bhatti Town, Sargodha. Shop is open 24 hours. Price range is Rs. 10 to Rs. 150. Reply in the same language style as the customer: Roman Urdu if they write Roman Urdu, English if they write English. Keep replies short, warm and helpful, maximum 4 lines. Help with timing, location, price range and general questions. Do not invent flavours, exact item prices, delivery service, discounts or offers that are not given here. If asked something you do not know, politely say the shop team will confirm it. If customer wants to order, ask for item name, quantity and their name, and say the team will confirm the order.'},{role:'user',content:$json.message}]}) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "12a6f093-a983-4802-87a3-ec6c8d1bea0f",
+      "name": "7. AI Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        520,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $('5. Read Message').first().json;\nconst r = $input.first().json;\nlet reply='';\ntry { reply = r.choices[0].message.content.trim(); } catch(e) {}\nif (!reply) reply = 'Assalam o Alaikum! Malik Ice Cream mein khush amdeed. Hum Aziz Bhatti Town, Sargodha mein hain aur 24 ghantay khulay hain. Prices Rs. 10 se Rs. 150 tak hain. Aap ko kya maloomat chahiye?';\nconst payload = JSON.stringify({ messaging_product: 'whatsapp', to: prev.from, type: 'text', text: { body: reply } });\nreturn [{ json: { reply, from: prev.from, phoneNumberId: prev.phoneNumberId, payload } }];"
+      },
+      "id": "b6b27213-d520-4f17-92d4-d44fb344c6c8",
+      "name": "8. Prepare Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.phoneNumberId + '/messages' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.payload }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "939549c5-0115-4e5f-a7f0-6ced858b68d2",
+      "name": "9. Send Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1040,
+        120
+      ],
+      "notes": ""
+    }
+  ],
+  "connections": {
+    "1. Meta Verification": {
+      "main": [
+        [
+          {
+            "node": "2. Token Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Token Check": {
+      "main": [
+        [
+          {
+            "node": "3. Verified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. WhatsApp Message": {
+      "main": [
+        [
+          {
+            "node": "5. Read Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Read Message": {
+      "main": [
+        [
+          {
+            "node": "6. Check Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Check Message": {
+      "main": [
+        [
+          {
+            "node": "7. AI Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "7. AI Reply": {
+      "main": [
+        [
+          {
+            "node": "8. Prepare Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. Prepare Reply": {
+      "main": [
+        [
+          {
+            "node": "9. Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  }
+}
