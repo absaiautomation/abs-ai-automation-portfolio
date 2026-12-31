@@ -1,0 +1,314 @@
+{
+  "name": "AI Review Reply System - ABS AI Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## \u2b50 AI Review Reply System \u2014 ABS AI Automation\n\n**Kya karta hai:** Customer ka review aate hi AI professional jawab likhta hai. Rating 3 ya kam ho to malik ko foran email alert jata hai. Review aur jawab Google Sheets ke liye tayyar data ban jata hai, aur jawab wapas response mein milta hai.\n\n**Demo chalana:** 1. Demo Trigger se Execute karo, sample review pehle se laga hai. 2. AI node mein apni OpenRouter Header Auth credential select karo. 3. Result node mein tayyar jawab aur sheet row dekho.\n\n**Live karna:** Review Webhook ka URL apne form ya review system mein lagao. Fields: customerName, rating, reviewText, businessName.\n\n**Credentials sirf ye lagane hain:** OpenRouter Header Auth (AI node), Gmail (Owner Alert node, enable karke), Google Sheets (Save node, enable karke sheet select karo).\n\n**Free resources:** OpenRouter free model, Gmail, Google Sheets \u2014 sab free.",
+        "height": 640,
+        "width": 3040,
+        "color": 4
+      },
+      "id": "c690cb79-83ac-418a-98fd-1752a378c6c3",
+      "name": "AI Review Reply System",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1400,
+        -320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "f8be7956-5b29-4065-8863-77f74f7bf31b",
+      "name": "1. Demo Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1320,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {\n  customerName: 'Ahmed Raza',\n  rating: 2,\n  reviewText: 'Khana acha tha lekin delivery bohat late hui, 1 ghanta lag gaya.',\n  businessName: 'Dhuaan n Dukhaan',\n  source: 'Google Review'\n}}];"
+      },
+      "id": "70ff5561-7654-41c6-9978-daedf47ae3c3",
+      "name": "2. Sample Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1060,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "abs-review-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e6dd62d8-a86b-4f89-ba83-149fd689c101",
+      "name": "3. Review Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1060,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst b = d.body || d;\nreturn [{ json: {\n  customerName: b.customerName || b.name || 'Customer',\n  rating: Number(b.rating || 5),\n  reviewText: b.reviewText || b.review || '',\n  businessName: b.businessName || b.business || 'Our Business',\n  source: b.source || 'Webhook',\n  receivedAt: new Date().toISOString()\n}}];"
+      },
+      "id": "363c68be-cf39-4794-9801-d12c7fa53557",
+      "name": "4. Read Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -800,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'openrouter/free', messages: [ { role: 'system', content: 'You write short professional replies to customer reviews for a local business. Reply in the same language as the review. Thank the customer by name, mention one specific point from the review, apologise sincerely if rating is 3 or below and invite them back, celebrate if rating is 4 or above. Maximum 4 lines. No discounts or promises. Sign with the business name.' }, { role: 'user', content: 'Business: ' + $json.businessName + '\\nCustomer: ' + $json.customerName + '\\nRating: ' + $json.rating + ' out of 5\\nReview: ' + $json.reviewText } ] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "dea52494-3bf6-415c-bb4b-eca5a61c3bd0",
+      "name": "5. AI Reply Writer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -540,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const review = $('4. Read Review').first().json;\nconst ai = $input.first().json;\nconst reply = (ai.choices && ai.choices[0] && ai.choices[0].message && ai.choices[0].message.content || '').trim();\nreturn [{ json: {\n  ...review,\n  aiReply: reply,\n  needsOwnerAlert: review.rating <= 3,\n  status: reply ? 'Reply Ready' : 'Reply Failed',\n  sheetRow: {\n    Date: review.receivedAt,\n    Business: review.businessName,\n    Customer: review.customerName,\n    Rating: review.rating,\n    Review: review.reviewText,\n    AI_Reply: reply,\n    Source: review.source,\n    Alert_Sent: review.rating <= 3 ? 'Yes' : 'No'\n  }\n}}];"
+      },
+      "id": "2b05d1a8-8490-4040-970a-266453e3fa14",
+      "name": "6. Prepare Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "e42b9b9f-5f2a-4405-bc66-d8da3c3bca13",
+              "leftValue": "={{ $json.rating }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "smallerEqual"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7cd2218d-e567-435c-adda-872f18b012ad",
+      "name": "7. Low Rating Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -20,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "=Low rating alert: {{ $json.rating }} star review for {{ $json.businessName }}",
+        "message": "=Assalamu Alaikum,\n\nAap ke business {{ $json.businessName }} ko {{ $json.rating }} star review mila hai.\n\nCustomer: {{ $json.customerName }}\nReview: {{ $json.reviewText }}\n\nAI ne ye jawab tayyar kar diya hai:\n{{ $json.aiReply }}\n\nBaraye meharbani customer se rabta karke masla hal karein.\n\nABS AI Automation",
+        "options": {}
+      },
+      "id": "a582713b-e150-4627-8edb-65fb4e47b262",
+      "name": "8. Owner Alert Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        40
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "4dea713b-edd5-4281-bcbb-246e3222c16f",
+      "name": "9. Save to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        500,
+        120
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, business: $json.businessName, customer: $json.customerName, rating: $json.rating, reply: $json.aiReply, ownerAlerted: $json.needsOwnerAlert }) }}",
+        "options": {}
+      },
+      "id": "8f1419d8-af67-42a4-aa0a-ca2d545cfd9c",
+      "name": "10. Send Reply Back",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "1. Demo Trigger": {
+      "main": [
+        [
+          {
+            "node": "2. Sample Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Sample Review": {
+      "main": [
+        [
+          {
+            "node": "4. Read Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Review Webhook": {
+      "main": [
+        [
+          {
+            "node": "4. Read Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Read Review": {
+      "main": [
+        [
+          {
+            "node": "5. AI Reply Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. AI Reply Writer": {
+      "main": [
+        [
+          {
+            "node": "6. Prepare Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Prepare Result": {
+      "main": [
+        [
+          {
+            "node": "7. Low Rating Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Low Rating Check": {
+      "main": [
+        [
+          {
+            "node": "8. Owner Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "9. Save to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. Owner Alert Email": {
+      "main": [
+        [
+          {
+            "node": "9. Save to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Save to Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "10. Send Reply Back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
