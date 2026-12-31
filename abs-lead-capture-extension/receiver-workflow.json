@@ -1,0 +1,93 @@
+{
+  "name": "ABS Lead Capture Receiver",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ABS Lead Capture Receiver\nABS AI Automation\n\nChrome extension se lead yahan aata hai.\n1. Is workflow ko import karo\n2. Execute Workflow dabao (test mode)\n3. Extension mein n8n par Bhejo dabao\n4. Lead tayyar ho kar Google Sheets ke liye ready milega\n\nGoogle Sheets node lagana ho to Prepare Lead ke baad Sheets Append node jor do, columns wahi hain jo tayyar kiye gaye hain.",
+        "height": 320,
+        "width": 460,
+        "color": 4
+      },
+      "id": "note-1",
+      "name": "Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "abs-lead-capture",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        300,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nreturn [{ json: {\n  business_name: b.businessName || '',\n  phones: (b.phones || []).join('; '),\n  emails: (b.emails || []).join('; '),\n  address: b.address || '',\n  website: b.website || '',\n  page_title: b.pageTitle || '',\n  socials: (b.socials || []).join('; '),\n  captured_at: b.capturedAt || new Date().toISOString(),\n  source: b.source || 'ABS Lead Capture Extension',\n  status: 'New Lead'\n} }];"
+      },
+      "id": "code-1",
+      "name": "Prepare Lead for Sheets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, message: 'Lead receive ho gaya', lead: $json }) }}",
+        "options": {}
+      },
+      "id": "respond-1",
+      "name": "Respond to Extension",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Lead for Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Lead for Sheets": {
+      "main": [
+        [
+          {
+            "node": "Respond to Extension",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
