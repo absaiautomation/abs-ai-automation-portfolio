@@ -1,0 +1,515 @@
+{
+  "name": "Website Audit Report Generator",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "bbc984a2-8877-4bdb-a0ff-0e31823d47f4",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "edcde375-3987-4a2b-90c6-771681b1db66",
+              "name": "businessName",
+              "value": "Example Business",
+              "type": "string"
+            },
+            {
+              "id": "7d720f0e-7263-452f-a1f3-242fc65d138d",
+              "name": "websiteUrl",
+              "value": "https://example.com",
+              "type": "string"
+            },
+            {
+              "id": "52624030-6a37-4446-a4a7-f9d38da8982c",
+              "name": "city",
+              "value": "Sargodha",
+              "type": "string"
+            },
+            {
+              "id": "291aecf5-041f-43ac-87ad-a095548ed7b6",
+              "name": "category",
+              "value": "Local Business",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fa05150f-ef15-44cf-8ec2-a4a92628d277",
+      "name": "Website Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.websiteUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "ABS-AI-Automation-Website-Audit/1.0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          }
+        }
+      },
+      "id": "eb12ab01-e3ce-464e-94c0-474e25ac95d0",
+      "name": "Fetch Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -320,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Website Settings').first().json;\nconst raw = $input.first().json;\nconst html = String(raw.data || raw.body || raw.html || (typeof raw === 'string' ? raw : '') || '');\nif (!html) throw new Error('Website ka HTML nahi mila. Website Settings mein sahi websiteUrl check karein.');\nconst clean = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/\\s+/g,' ').trim();\nconst match1 = (re) => { const m = html.match(re); return m ? clean(m[1]) : ''; };\nconst count = (re) => (html.match(re) || []).length;\nconst title = match1(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\nconst metaTag = (html.match(/<meta[^>]+name=[\"']description[\"'][^>]*>/i) || [''])[0];\nconst metaDescription = clean((metaTag.match(/content=[\"']([^\"']*)[\"']/i) || [])[1] || '');\nconst h1Count = count(/<h1[\\s>]/gi);\nconst imgTags = html.match(/<img\\b[^>]*>/gi) || [];\nconst imagesWithoutAlt = imgTags.filter(t => !/\\balt=[\"'][^\"']+[\"']/i.test(t)).length;\nconst hrefs = [...html.matchAll(/href=[\"']([^\"']+)[\"']/gi)].map(m => m[1]);\nlet host=''; try { host = new URL(settings.websiteUrl).hostname; } catch(e) {}\nconst internalLinks = hrefs.filter(h => h.startsWith('/') || h.startsWith('#') || (host && h.includes(host))).length;\nconst externalLinks = hrefs.filter(h => /^https?:\\/\\//i.test(h) && !(host && h.includes(host))).length;\nconst textOnly = clean(html.replace(/<script[\\s\\S]*?<\\/script>/gi,' ').replace(/<style[\\s\\S]*?<\\/style>/gi,' '));\nconst wordCount = textOnly ? textOnly.split(/\\s+/).length : 0;\nconst https = String(settings.websiteUrl || '').toLowerCase().startsWith('https://');\nconst mobileViewport = /<meta[^>]+name=[\"']viewport[\"']/i.test(html);\nconst contactLinkFound = hrefs.some(h => /contact|mailto:|tel:/i.test(h)) || /mailto:|tel:/i.test(html);\nconst whatsappLinkFound = /wa\\.me|whatsapp/i.test(html);\nconst socialLinksFound = ['facebook.com','instagram.com','linkedin.com','youtube.com','tiktok.com'].filter(d => html.toLowerCase().includes(d)).join(', ');\nconst issues=[];\nlet score=100;\nif(!title){issues.push('Page title missing hai');score-=15;} else if(title.length<25||title.length>65){issues.push('Title length ideal nahi hai ('+title.length+' characters)');score-=5;}\nif(!metaDescription){issues.push('Meta description missing hai');score-=15;} else if(metaDescription.length<70||metaDescription.length>170){issues.push('Meta description length ideal nahi hai ('+metaDescription.length+' characters)');score-=5;}\nif(h1Count===0){issues.push('H1 heading missing hai');score-=12;} else if(h1Count>1){issues.push('Ek se zyada H1 headings hain ('+h1Count+')');score-=5;}\nif(imgTags.length && imagesWithoutAlt){issues.push(imagesWithoutAlt+' images par alt text missing hai');score-=Math.min(10, imagesWithoutAlt*2);}\nif(!https){issues.push('Website HTTPS par nahi hai');score-=15;}\nif(!mobileViewport){issues.push('Mobile viewport tag missing hai');score-=12;}\nif(!contactLinkFound){issues.push('Contact / phone / email link asaani se nahi mila');score-=10;}\nif(!whatsappLinkFound){issues.push('WhatsApp chat link nahi mila');score-=5;}\nif(wordCount<250){issues.push('Homepage par content kam hai ('+wordCount+' words)');score-=8;}\nif(!socialLinksFound){issues.push('Social media links nahi mile');score-=4;}\nscore=Math.max(0,Math.min(100,score));\nreturn [{json:{businessName:settings.businessName||'',website:settings.websiteUrl||'',city:settings.city||'',category:settings.category||'',auditScore:score,title,metaDescription,h1Count,images:imgTags.length,imagesWithoutAlt,internalLinks,externalLinks,wordCount,https:https?'Yes':'No',mobileViewport:mobileViewport?'Yes':'No',contactLinkFound:contactLinkFound?'Yes':'No',whatsappLinkFound:whatsappLinkFound?'Yes':'No',socialLinksFound:socialLinksFound||'None',issuesFound:issues.length?issues.join(' | '):'Koi bara basic issue nahi mila',status:'New',checkedAt:new Date().toISOString()}}];"
+      },
+      "id": "c7fbb9bc-a299-4653-9e34-48e6f305f0e2",
+      "name": "Audit Website",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:'openai/gpt-oss-20b',temperature:0.5,messages:[{role:'system',content:'You are a website audit assistant for ABS AI Automation. Use only the audit facts provided. Never invent traffic, sales, rankings or technical facts. Write in simple professional English mixed with friendly Roman Urdu where natural. Output exactly two sections: AUDIT REPORT: then a short report with score, top issues and practical fixes. Then OUTREACH MESSAGE: then one polite WhatsApp/email message under 90 words ending with permission to send a short demo.'},{role:'user',content:`Business: ${$json.businessName}\\nWebsite: ${$json.website}\\nCity: ${$json.city}\\nCategory: ${$json.category}\\nAudit score: ${$json.auditScore}/100\\nTitle: ${$json.title || 'Missing'}\\nMeta description: ${$json.metaDescription || 'Missing'}\\nH1 count: ${$json.h1Count}\\nImages: ${$json.images}, without alt: ${$json.imagesWithoutAlt}\\nWord count: ${$json.wordCount}\\nHTTPS: ${$json.https}\\nMobile viewport: ${$json.mobileViewport}\\nContact link: ${$json.contactLinkFound}\\nWhatsApp link: ${$json.whatsappLinkFound}\\nSocial links: ${$json.socialLinksFound}\\nIssues: ${$json.issuesFound}`}]}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "ae72e9ce-31f4-4cb0-a793-9432e04ecea4",
+      "name": "AI Audit Report (Groq)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        180,
+        -180
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "cf441a6f-d50a-4de1-8025-da6d487b233a",
+      "name": "Merge Audit + AI Report",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item)=>{\n const j=item.json;\n let ai=(j.choices?.[0]?.message?.content||'').trim();\n let report=ai, outreach='';\n const parts=ai.split(/OUTREACH MESSAGE:/i);\n if(parts.length>1){report=parts[0].replace(/AUDIT REPORT:/i,'').trim();outreach=parts.slice(1).join(' ').trim();}\n if(!report) report=`Website audit score ${j.auditScore}/100 hai. Issues: ${j.issuesFound}.`;\n if(!outreach) outreach=`Assalamualaikum ${j.businessName} team, maine aapki website ka ek short audit kiya hai aur kuch improvements mile hain jo zyada customers la sakte hain, khaas tor par: ${j.issuesFound}. Main Muhammad Abubakkar Siddiqui hun, ABS AI Automation se. Agar aap chahein to main free short report aur demo bhej dun?`;\n return {json:{'Business Name':j.businessName||'','Website':j.website||'','City':j.city||'','Category':j.category||'','Audit Score':j.auditScore??'','Title':j.title||'','Meta Description':j.metaDescription||'','H1 Count':j.h1Count??'','Images':j.images??'','Images Without Alt':j.imagesWithoutAlt??'','Internal Links':j.internalLinks??'','External Links':j.externalLinks??'','Word Count':j.wordCount??'','HTTPS':j.https||'','Mobile Viewport':j.mobileViewport||'','Contact Link Found':j.contactLinkFound||'','WhatsApp Link Found':j.whatsappLinkFound||'','Social Links Found':j.socialLinksFound||'','Issues Found':j.issuesFound||'','AI Audit Report':report,'Outreach Message':outreach,'Status':j.status||'New','Checked At':j.checkedAt||new Date().toISOString()}};\n});"
+      },
+      "id": "49934c1d-5d93-4cf5-ad6f-105e6efdab59",
+      "name": "Prepare Sheet Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Business Name": "={{ $json['Business Name'] }}",
+            "Website": "={{ $json['Website'] }}",
+            "City": "={{ $json['City'] }}",
+            "Category": "={{ $json['Category'] }}",
+            "Audit Score": "={{ $json['Audit Score'] }}",
+            "Title": "={{ $json['Title'] }}",
+            "Meta Description": "={{ $json['Meta Description'] }}",
+            "H1 Count": "={{ $json['H1 Count'] }}",
+            "Images": "={{ $json['Images'] }}",
+            "Images Without Alt": "={{ $json['Images Without Alt'] }}",
+            "Internal Links": "={{ $json['Internal Links'] }}",
+            "External Links": "={{ $json['External Links'] }}",
+            "Word Count": "={{ $json['Word Count'] }}",
+            "HTTPS": "={{ $json['HTTPS'] }}",
+            "Mobile Viewport": "={{ $json['Mobile Viewport'] }}",
+            "Contact Link Found": "={{ $json['Contact Link Found'] }}",
+            "WhatsApp Link Found": "={{ $json['WhatsApp Link Found'] }}",
+            "Social Links Found": "={{ $json['Social Links Found'] }}",
+            "Issues Found": "={{ $json['Issues Found'] }}",
+            "AI Audit Report": "={{ $json['AI Audit Report'] }}",
+            "Outreach Message": "={{ $json['Outreach Message'] }}",
+            "Status": "={{ $json['Status'] }}",
+            "Checked At": "={{ $json['Checked At'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Audit Score",
+              "displayName": "Audit Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Meta Description",
+              "displayName": "Meta Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "H1 Count",
+              "displayName": "H1 Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Images",
+              "displayName": "Images",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Images Without Alt",
+              "displayName": "Images Without Alt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Internal Links",
+              "displayName": "Internal Links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "External Links",
+              "displayName": "External Links",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Word Count",
+              "displayName": "Word Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "HTTPS",
+              "displayName": "HTTPS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Mobile Viewport",
+              "displayName": "Mobile Viewport",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact Link Found",
+              "displayName": "Contact Link Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WhatsApp Link Found",
+              "displayName": "WhatsApp Link Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Social Links Found",
+              "displayName": "Social Links Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Issues Found",
+              "displayName": "Issues Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Audit Report",
+              "displayName": "AI Audit Report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Outreach Message",
+              "displayName": "Outreach Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Checked At",
+              "displayName": "Checked At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "aa014bc2-c119-4fbc-ba99-8bd05fc7fa7a",
+      "name": "Save Audit to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.4,
+      "position": [
+        900,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Website Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Settings": {
+      "main": [
+        [
+          {
+            "node": "Fetch Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Website": {
+      "main": [
+        [
+          {
+            "node": "Audit Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Website": {
+      "main": [
+        [
+          {
+            "node": "AI Audit Report (Groq)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Audit + AI Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Audit Report (Groq)": {
+      "main": [
+        [
+          {
+            "node": "Merge Audit + AI Report",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Audit + AI Report": {
+      "main": [
+        [
+          {
+            "node": "Prepare Sheet Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Sheet Row": {
+      "main": [
+        [
+          {
+            "node": "Save Audit to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
