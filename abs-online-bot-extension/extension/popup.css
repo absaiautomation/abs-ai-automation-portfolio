@@ -1,0 +1,28 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
+body { width: 320px; background: #0a1633; color: #ffffff; padding: 14px; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.logo { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, #d4a017, #f2c94c); color: #0a1633; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+h1 { font-size: 17px; color: #f2c94c; }
+header p { font-size: 12px; color: #c9d4f2; }
+.card { background: #12224d; border: 1px solid #243a75; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #f2c94c; margin-bottom: 6px; }
+.current-tab { font-size: 13px; word-break: break-word; color: #ffffff; }
+.row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+.row + .row { border-top: 1px solid #243a75; }
+.site-name { font-size: 15px; font-weight: 700; }
+.site-status { font-size: 12px; color: #c9d4f2; margin-top: 2px; }
+.site-status.on { color: #7ee787; font-weight: 700; }
+.switch { position: relative; width: 52px; height: 28px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; inset: 0; background: #3a4a7a; border-radius: 999px; cursor: pointer; transition: 0.2s; }
+.slider::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #ffffff; border-radius: 50%; transition: 0.2s; }
+.switch input:checked + .slider { background: #d4a017; }
+.switch input:checked + .slider::before { transform: translateX(24px); background: #0a1633; }
+.intervals { display: flex; gap: 6px; }
+.intervals button { flex: 1; padding: 8px 0; border-radius: 8px; border: 1px solid #243a75; background: #0a1633; color: #c9d4f2; font-weight: 700; cursor: pointer; }
+.intervals button.active { background: #d4a017; color: #0a1633; border-color: #d4a017; }
+.note { font-size: 12px; color: #c9d4f2; margin-top: 8px; line-height: 1.45; }
+.stop-all { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #c0392b; color: #ffffff; font-size: 14px; font-weight: 800; cursor: pointer; margin-bottom: 10px; }
+.stop-all:hover { background: #a93226; }
+.warning { font-size: 12px; line-height: 1.5; color: #ffd166; background: rgba(212, 160, 23, 0.12); border: 1px solid rgba(212, 160, 23, 0.45); border-radius: 10px; padding: 9px 10px; }
+footer { text-align: center; font-size: 11px; color: #8fa3d9; margin-top: 10px; }

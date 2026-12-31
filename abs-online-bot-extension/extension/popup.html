@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8">
+  <title>ABS Online Bot</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="logo">ABS</div>
+    <div>
+      <h1>ABS Online Bot</h1>
+      <p>Fiverr / Upwork online rakho</p>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="label">Current Tab</div>
+    <div id="currentTab" class="current-tab">Loading...</div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div>
+        <div class="site-name">Fiverr</div>
+        <div id="fiverrStatus" class="site-status">Band hai</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="fiverrToggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="row">
+      <div>
+        <div class="site-name">Upwork</div>
+        <div id="upworkStatus" class="site-status">Band hai</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="upworkToggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label">Refresh Interval</div>
+    <div class="intervals" id="intervals">
+      <button data-sec="30">30s</button>
+      <button data-sec="60">60s</button>
+      <button data-sec="120">2m</button>
+      <button data-sec="300">5m</button>
+    </div>
+    <p class="note">Har refresh mein interval ke andar +-10 second ka chhota sa random farq hota hai, taake waqt bilkul fixed na lage.</p>
+  </section>
+
+  <button id="stopAll" class="stop-all">Sab Band Karo</button>
+
+  <p class="warning">Warning: Boht tez refresh ya ghanton akele chorna account ke liye risk ho sakta hai. 60 second best hai.</p>
+
+  <footer>ABS AI Automation</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
